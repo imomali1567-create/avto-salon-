@@ -50,7 +50,8 @@ export default function ProductCard({ car, view = 'grid', onQuickView }) {
   };
 
   const statusLabel = t.status[car.status] || car.status;
-  const fuelLabel = t.fuel[car.fuel] || car.fuel;
+  const fuelKey = Object.keys(t.fuel).find((k) => k.toLowerCase() === String(car.fuel || '').toLowerCase());
+  const fuelLabel = fuelKey ? t.fuel[fuelKey] : car.fuel;
 
   return (
     <article

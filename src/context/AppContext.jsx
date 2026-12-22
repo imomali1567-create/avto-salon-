@@ -16,14 +16,14 @@ const STORAGE_KEYS = {
   theme: 'apex_theme',
   lang: 'apex_lang',
   snow: 'apex_snow',
-  cars: 'apex_cars_v1',
-  orders: 'apex_orders_v1',
-  customers: 'apex_customers_v1',
-  messages: 'apex_messages_v1',
-  activity: 'apex_activity_v1',
-  favorites: 'apex_favorites_v1',
-  compare: 'apex_compare_v1',
-  settings: 'apex_settings_v1',
+  cars: 'apex_cars_v2',
+  orders: 'apex_orders_v2',
+  customers: 'apex_customers_v2',
+  messages: 'apex_messages_v2',
+  activity: 'apex_activity_v2',
+  favorites: 'apex_favorites_v2',
+  compare: 'apex_compare_v2',
+  settings: 'apex_settings_v2',
 };
 
 function readStorage(key, fallback) {
@@ -34,6 +34,38 @@ function readStorage(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function normalizeCar(car, idx = 0) {
+  if (!car || typeof car !== 'object') return INITIAL_CARS[idx % INITIAL_CARS.length];
+  const fallback = INITIAL_CARS[idx % INITIAL_CARS.length];
+  const fuelRaw = String(car.fuel || fallback.fuel).toLowerCase();
+  const fuelMap = { petrol: 'Petrol', hybrid: 'Hybrid', electric: 'Electric', diesel: 'Diesel' };
+  const transRaw = String(car.transmission || fallback.transmission).toLowerCase();
+  const transMap = { automatic: 'Automatic', auto: 'Automatic', dct: 'DCT', singlespeed: 'SingleSpeed', 'single-speed': 'SingleSpeed' };
+
+  return {
+    ...fallback,
+    ...car,
+    horsepower: Number(car.horsepower ?? car.hp ?? fallback.horsepower) || fallback.horsepower,
+    acceleration: Number(car.acceleration ?? car.accel ?? fallback.acceleration) || fallback.acceleration,
+    topSpeed: Number(car.topSpeed ?? car.maxSpeed ?? fallback.topSpeed) || fallback.topSpeed,
+    price: Number(car.price) || fallback.price,
+    year: Number(car.year) || fallback.year,
+    fuel: fuelMap[fuelRaw] || car.fuel || fallback.fuel,
+    transmission: transMap[transRaw] || car.transmission || fallback.transmission,
+    status: ['available', 'reserved', 'sold'].includes(car.status) ? car.status : 'available',
+  };
+}
+
+function readCarsSafe() {
+  const stored = readStorage(STORAGE_KEYS.cars, null);
+  if (!Array.isArray(stored) || stored.length === 0) return INITIAL_CARS;
+  const hasValidSpecs = stored.every(
+    (c) => c && typeof c === 'object' && (c.horsepower || c.hp) && c.brand && c.model
+  );
+  if (!hasValidSpecs) return stored.map((c, idx) => normalizeCar(c, idx));
+  return stored.map((c, idx) => normalizeCar(c, idx));
 }
 
 export function AppProvider({ children }) {
@@ -64,7 +96,7 @@ export function AppProvider({ children }) {
     }
   });
 
-  const [cars, setCars] = useState(() => readStorage(STORAGE_KEYS.cars, INITIAL_CARS));
+  const [cars, setCars] = useState(readCarsSafe);
   const [orders, setOrders] = useState(() => readStorage(STORAGE_KEYS.orders, INITIAL_ORDERS));
   const [customers, setCustomers] = useState(() => readStorage(STORAGE_KEYS.customers, INITIAL_CUSTOMERS));
   const [messages, setMessages] = useState(() => readStorage(STORAGE_KEYS.messages, INITIAL_MESSAGES));

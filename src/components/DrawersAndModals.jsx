@@ -92,36 +92,45 @@ export function CompareModal() {
   if (!compareOpen) return null;
   const list = cars.filter((c) => compareIds.includes(c.id));
 
-  const maxHp = Math.max(...list.map((c) => c.horsepower), 0);
-  const minAccel = Math.min(...list.map((c) => c.acceleration), 99);
-  const maxSpeed = Math.max(...list.map((c) => c.topSpeed), 0);
-  const minPrice = Math.min(...list.map((c) => c.price), Infinity);
+  const maxHp = Math.max(...list.map((c) => Number(c.horsepower) || 0), 0);
+  const minAccel = Math.min(...list.map((c) => Number(c.acceleration) || 99), 99);
+  const maxSpeed = Math.max(...list.map((c) => Number(c.topSpeed) || 0), 0);
+  const minPrice = Math.min(...list.map((c) => Number(c.price) || Infinity), Infinity);
+
+  const getFuelLabel = (fuel) => {
+    const key = Object.keys(t.fuel).find((k) => k.toLowerCase() === String(fuel || '').toLowerCase());
+    return key ? t.fuel[key] : fuel;
+  };
+  const getTransLabel = (trans) => {
+    const key = Object.keys(t.transmission).find((k) => k.toLowerCase() === String(trans || '').toLowerCase());
+    return key ? t.transmission[key] : trans;
+  };
 
   const rows = [
     {
       label: t.admin.cars.cols.price,
       render: (c) => formatPrice(c.price, currency),
-      isBest: (c) => c.price === minPrice,
+      isBest: (c) => Number(c.price) === minPrice,
     },
     {
       label: t.modal.power,
-      render: (c) => `${c.horsepower} HP`,
-      isBest: (c) => c.horsepower === maxHp,
+      render: (c) => (c.horsepower ? `${c.horsepower} HP` : '—'),
+      isBest: (c) => maxHp > 0 && Number(c.horsepower) === maxHp,
     },
     {
       label: t.modal.acceleration,
-      render: (c) => `${c.acceleration} s`,
-      isBest: (c) => c.acceleration === minAccel,
+      render: (c) => (c.acceleration ? `${c.acceleration} s` : '—'),
+      isBest: (c) => minAccel < 99 && Number(c.acceleration) === minAccel,
     },
     {
       label: t.modal.topSpeed,
-      render: (c) => `${c.topSpeed} km/h`,
-      isBest: (c) => c.topSpeed === maxSpeed,
+      render: (c) => (c.topSpeed ? `${c.topSpeed} km/h` : '—'),
+      isBest: (c) => maxSpeed > 0 && Number(c.topSpeed) === maxSpeed,
     },
-    { label: t.modal.engine, render: (c) => c.engine },
-    { label: t.modal.fuel, render: (c) => t.fuel[c.fuel] || c.fuel },
-    { label: t.modal.transmission, render: (c) => t.transmission[c.transmission] || c.transmission },
-    { label: t.card.year, render: (c) => c.year },
+    { label: t.modal.engine, render: (c) => c.engine || '—' },
+    { label: t.modal.fuel, render: (c) => getFuelLabel(c.fuel) || '—' },
+    { label: t.modal.transmission, render: (c) => getTransLabel(c.transmission) || '—' },
+    { label: t.card.year, render: (c) => c.year || '—' },
     { label: t.modal.seats, render: (c) => c.seats || 4 },
   ];
 
